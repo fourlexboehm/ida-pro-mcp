@@ -138,10 +138,16 @@ You can run an SSE server to connect to the user interface like this:
 uv run ida-pro-mcp --transport http://127.0.0.1:8744/sse
 ```
 
-After installing [`idalib`](https://docs.hex-rays.com/user-guide/idalib) you can also run a headless SSE server:
+After installing [`idalib`](https://docs.hex-rays.com/user-guide/idalib) you can also run a headless MCP server over `stdio`:
 
 ```sh
-uv run idalib-mcp --host 127.0.0.1 --port 8745 path/to/executable
+uv run idalib-mcp --transport stdio path/to/executable
+```
+
+Or expose it over SSE / Streamable HTTP:
+
+```sh
+uv run idalib-mcp --transport http://127.0.0.1:8745/sse path/to/executable
 ```
 
 _Note_: The `idalib` feature was contributed by [Willi Ballenthin](https://github.com/williballenthin).
@@ -151,7 +157,7 @@ _Note_: The `idalib` feature was contributed by [Willi Ballenthin](https://githu
 Use `--isolated-contexts` to enable strict per-transport isolation:
 
 ```sh
-uv run idalib-mcp --isolated-contexts --host 127.0.0.1 --port 8745 path/to/executable
+uv run idalib-mcp --isolated-contexts --transport http://127.0.0.1:8745/mcp path/to/executable
 ```
 
 ### Why use `--isolated-contexts`?
@@ -168,6 +174,8 @@ When `--isolated-contexts` is enabled:
 - Each transport context has its own binding (`Mcp-Session-Id` for `/mcp`, `session` for `/sse`, `stdio:default` for stdio).
 - Unbound contexts fail fast for IDB-dependent tools/resources.
 - `idalib_switch(session_id)` and `idalib_open(...)` bind the caller context only.
+
+With `stdio`, there is only a single transport context (`stdio:default`), so it is simple and works well for one client process. Use HTTP/SSE when you need multiple independent clients connected to the same headless `idalib-mcp` instance.
 
 ### Streamable HTTP behavior
 

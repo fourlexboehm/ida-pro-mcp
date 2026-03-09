@@ -5,6 +5,7 @@ import signal
 import sys
 from pathlib import Path
 from typing import Annotated, Optional
+from urllib.parse import urlparse
 
 # idapro must go first to initialize idalib
 import idapro
@@ -258,6 +259,16 @@ def main():
         "--port", type=int, default=8745, help="Port to listen on, default: 8745"
     )
     parser.add_argument(
+        "--transport",
+        type=str,
+        default=None,
+        help=(
+            "Transport to use: 'stdio' or an HTTP/SSE URL "
+            "(for example http://127.0.0.1:8745/mcp or http://127.0.0.1:8745/sse)."
+            " Defaults to the legacy HTTP server on --host/--port."
+        ),
+    )
+    parser.add_argument(
         "--isolated-contexts",
         action="store_true",
         help=(
@@ -337,7 +348,15 @@ def main():
     # NOTE: npx -y @modelcontextprotocol/inspector for debugging
     # TODO: with background=True the main thread does not fake any
     # work from @idasync, so we deadlock.
-    MCP_SERVER.serve(host=args.host, port=args.port, background=False)
+    if args.transport == "stdio":
+        MCP_SERVER.stdio()
+    elif args.transport:
+        url = urlparse(args.transport)
+        if url.hostname is None or url.port is None:
+            raise ValueError(f"Invalid transport URL: {args.transport}")
+        MCP_SERVER.serve(host=url.hostname, port=url.port, background=False)
+    else:
+        MCP_SERVER.serve(host=args.host, port=args.port, background=False)
 
 
 if __name__ == "__main__":
